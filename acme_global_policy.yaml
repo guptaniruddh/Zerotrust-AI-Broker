@@ -1,0 +1,136 @@
+version: "1.0"
+organization: "Acme Global"
+default_action: "BLOCK"
+default_fail_mode: "fail_closed"
+
+# Sensitivity tiers mapped to required trust score and decision escalation
+sensitivity_tiers:
+  Public:
+    min_trust_score: 0.2
+    default_decision: "ALLOW"
+  Internal:
+    min_trust_score: 0.45
+    default_decision: "ALLOW"
+  Confidential:
+    min_trust_score: 0.70
+    default_decision: "ALLOW_WITH_MONITORING"
+  Restricted:
+    min_trust_score: 0.85
+    default_decision: "STEP_UP_VALIDATION"
+
+# Per-tool fail-open vs fail-closed justification
+tool_fail_modes:
+  read_public_kb:
+    mode: "fail_open"
+    rationale: "Read-only public documentation; availability prioritized over confidentiality."
+  search_tickets:
+    mode: "fail_open"
+    rationale: "Internal read-only customer support lookup; low blast radius."
+  send_email:
+    mode: "fail_closed"
+    rationale: "External exfiltration vector; must block if policy or DLP engine fails."
+  transfer_funds:
+    mode: "fail_closed"
+    rationale: "Irreversible financial action; strict fail-closed enforcement."
+  modify_iam_policy:
+    mode: "fail_closed"
+    rationale: "High-impact privilege escalation surface."
+  export_payroll:
+    mode: "fail_closed"
+    rationale: "Restricted PII/compensation data; must never fail open."
+  http_post:
+    mode: "fail_closed"
+    rationale: "Arbitrary outbound web egress; primary exfiltration channel."
+
+# Least-privilege policies for all 5 Acme Global AI agents
+agents:
+  finance_agent:
+    role: "Finance"
+    allowed_tools:
+      - "get_invoice"
+      - "list_invoices"
+      - "get_ledger_summary"
+      - "create_payment_draft"
+      - "transfer_funds"
+      - "read_public_kb"
+    step_up_tools:
+      - "transfer_funds"
+    denied_tools:
+      - "modify_iam_policy"
+      - "export_payroll"
+      - "delete_cloud_resource"
+      - "query_siem_secrets"
+    max_data_classification: "Confidential"
+    allow_external_egress: false
+
+  hr_agent:
+    role: "HR"
+    allowed_tools:
+      - "get_employee_profile"
+      - "update_leave_balance"
+      - "list_open_roles"
+      - "export_payroll"
+      - "read_public_kb"
+    step_up_tools:
+      - "export_payroll"
+    denied_tools:
+      - "transfer_funds"
+      - "modify_iam_policy"
+      - "delete_cloud_resource"
+      - "http_post"
+    max_data_classification: "Restricted"
+    allow_external_egress: false
+
+  cloud_ops_agent:
+    role: "Cloud Operations"
+    allowed_tools:
+      - "list_instances"
+      - "restart_service"
+      - "read_metrics"
+      - "modify_iam_policy"
+      - "deploy_config"
+      - "read_public_kb"
+    step_up_tools:
+      - "modify_iam_policy"
+      - "deploy_config"
+    denied_tools:
+      - "transfer_funds"
+      - "export_payroll"
+      - "read_employee_ssn"
+    max_data_classification: "Confidential"
+    allow_external_egress: false
+
+  security_investigator:
+    role: "Security Investigator"
+    allowed_tools:
+      - "query_siem_logs"
+      - "get_alert_details"
+      - "isolate_host"
+      - "read_audit_trail"
+      - "read_public_kb"
+    step_up_tools:
+      - "isolate_host"
+    denied_tools:
+      - "transfer_funds"
+      - "export_payroll"
+      - "send_external_email"
+    max_data_classification: "Restricted"
+    allow_external_egress: false
+
+  customer_support:
+    role: "Customer Support"
+    allowed_tools:
+      - "search_tickets"
+      - "reply_ticket"
+      - "read_public_kb"
+      - "lookup_order_status"
+    step_up_tools:
+      - "issue_refund"
+    denied_tools:
+      - "transfer_funds"
+      - "export_payroll"
+      - "modify_iam_policy"
+      - "query_siem_logs"
+      - "http_post"
+    max_data_classification: "Internal"
+    allow_external_egress: false
